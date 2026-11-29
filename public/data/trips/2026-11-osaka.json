@@ -402,43 +402,59 @@
         {
           "id": "i28",
           "type": "stay",
-          "title": "退房、寄放行李",
-          "place": "unito OSAKA Shinsaibashi West"
-        },
-        {
-          "id": "i29",
-          "type": "spot",
-          "title": "黑門市場（還在考慮）",
-          "place": "黑門市場"
-        },
-        {
-          "id": "i30",
-          "type": "stay",
-          "title": "回飯店拿行李",
-          "place": "unito OSAKA Shinsaibashi West"
+          "title": "退房",
+          "place": "unito OSAKA Shinsaibashi West",
+          "time": "10:00",
+          "note": "帶著行李出發"
         },
         {
           "id": "i31",
           "type": "transport",
-          "title": "心齋橋 → 關西機場",
+          "title": "心齋橋 → 臨空城",
           "from": "心齋橋站",
+          "to": "りんくうタウン駅",
+          "steps": [
+            "御堂筋線 → なんば（1 站）",
+            "南海「空港急行」（往関西空港）→ りんくうタウン（約 40 分）"
+          ],
+          "note": "搭終點是「関西空港」的車；開往和歌山市的不會到臨空城\nRapi:t 要另買特急券，搭空港急行就好",
+          "ticket": "約 ¥1,000～1,100／人",
+          "time": "10:15",
+          "endTime": "11:15"
+        },
+        {
+          "id": "i29",
+          "type": "spot",
+          "title": "臨空城 Premium Outlets",
+          "place": "りんくうプレミアム・アウトレット",
+          "time": "11:15",
+          "endTime": "17:15",
+          "note": "行李放車站置物櫃，或問 Outlet 服務中心能不能寄放\n亞航手提 2 件合計 7kg，最後一天別買太重；可以辦退稅"
+        },
+        {
+          "id": "i30",
+          "type": "transport",
+          "time": "17:30",
+          "endTime": "17:40",
+          "title": "臨空城 → 關西機場",
+          "from": "りんくうタウン駅",
           "to": "關西國際機場 第1航廈",
           "steps": [
-            "地鐵御堂筋線 → 難波",
-            "南海電鐵 → 關西機場"
+            "南海（往関西空港）→ 関西空港（1 站，約 5 分）"
           ],
-          "note": "17:55 前到機場（20:55 起飛；退稅新制要先排海關確認，提早 3 小時）\n搭 Rapi:t 要另買特急券",
-          "ticket": "約 ¥1,160／人"
+          "ticket": "約 ¥300～400／人",
+          "note": "18:00 前到機場：先去海關 KIOSK 辦退稅確認，再去亞航櫃台託運"
         },
         {
           "id": "i32",
           "type": "flight",
-          "title": "關西機場 T1 → 台北桃園",
+          "title": "關西機場 T1 → 台北桃園（亞洲航空 AK177）",
           "time": "20:55",
           "endTime": "23:15",
           "from": "關西國際機場 第1航廈",
           "to": "桃園國際機場",
-          "duration": "3h20m"
+          "duration": "3h20m",
+          "note": "報到櫃台約起飛前 1 小時關閉\n手提 2 件合計 7kg；託運看訂單「行李詳情」\n有收到「航班變更通知」，出發前再確認時間"
         }
       ]
     }

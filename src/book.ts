@@ -141,51 +141,25 @@ const yen = (n: number) => `¥${n.toLocaleString('en-US')}`;
 const fmtDay = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 
 function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLElement {
-  let filter: Owner | '全部' = '全部';
+  // 商品歸屬還沒確定前，只列收據和誰付的錢；誰負擔多少、誰給誰之後再算（settleBook）
   let day = ''; // 空字串＝全部天數
   const days = [...new Set(book.entries.map((e) => e.date))].sort();
   const wrap = h('div', { class: 'days book' });
   const draw = () => {
-    const st = settleBook(book, true);
-    const pending = book.entries.filter((e) => e.refund?.status === 'pending');
-    const list = book.entries.filter((e) => (filter === '全部' || e.owner === filter) && (!day || e.date === day)).sort((a, b) => a.date.localeCompare(b.date));
+    const list = book.entries.filter((e) => !day || e.date === day).sort((a, b) => a.date.localeCompare(b.date));
     const listSum = list.reduce((s, e) => s + entryTwd(e, book.rate), 0);
     const total = book.entries.reduce((s, e) => s + entryTwd(e, book.rate), 0);
-    const ownerSum = (o: Owner) => book.entries.filter((e) => e.owner === o).reduce((s, e) => s + entryTwd(e, book.rate), 0);
+    const paidBy = (p: Who) => book.entries.filter((e) => e.payer === p).reduce((s, e) => s + entryTwd(e, book.rate), 0);
+    const refundJpy = book.entries.reduce((s, e) => s + (e.refund?.jpy ?? 0), 0);
     wrap.replaceChildren(
-      h(
-        'section',
-        { class: 'card book-settle' },
-        h('div', { class: 'money-label' }, '各自負擔（已扣退稅）'),
-        h('div', { class: 'book-burden' }, PEOPLE.map((p) => h('div', {}, h('span', {}, p), h('b', { class: 'money-big' }, nt(st.share[p]))))),
-        pending.length ? h('p', { class: 'book-note' }, `含 ${pending.length} 筆還沒退到的退稅`) : null,
-        h(
-          'table',
-          { class: 'book-tbl' },
-          h('thead', {}, h('tr', {}, h('th', {}, ''), ...PEOPLE.map((p) => h('th', {}, p)))),
-          h(
-            'tbody',
-            {},
-            h('tr', {}, h('td', {}, '實際付出'), ...PEOPLE.map((p) => h('td', {}, nt(st.paid[p])))),
-            h('tr', {}, h('td', {}, '收到退稅'), ...PEOPLE.map((p) => h('td', {}, nt(st.got[p])))),
-            h('tr', {}, h('td', {}, '應該負擔'), ...PEOPLE.map((p) => h('td', {}, nt(st.share[p])))),
-          ),
-        ),
-      ),
       h(
         'section',
         { class: 'card book-sum' },
         h('div', { class: 'book-sum-row' }, h('span', {}, '總花費'), h('b', {}, nt(total))),
-        h('div', { class: 'book-sum-row' }, h('span', {}, '共同'), h('b', {}, nt(ownerSum('共同')))),
-        ...PEOPLE.map((p) => h('div', { class: 'book-sum-row' }, h('span', {}, `${p}個人`), h('b', {}, nt(ownerSum(p))))),
+        ...PEOPLE.map((p) => h('div', { class: 'book-sum-row' }, h('span', {}, `${p}付的`), h('b', {}, nt(paidBy(p))))),
+        refundJpy ? h('div', { class: 'book-sum-row' }, h('span', {}, '退稅領回（現金）'), h('b', {}, yen(refundJpy))) : null,
         h('div', { class: 'book-cats' }, byCategory(book).map(([c, n]) => h('span', { class: 'chip' }, `${c} ${nt(n)}`))),
-      ),
-      h(
-        'nav',
-        { class: 'day-strip store-strip', 'aria-label': '篩選歸屬' },
-        (['全部', '共同', ...PEOPLE] as const).map((o, i) =>
-          h('button', { type: 'button', class: `day-pick c${i % 5}${o === filter ? ' on' : ''}`, onclick: () => ((filter = o), draw()) }, h('span', { class: 'pick-n' }, o)),
-        ),
+        h('p', { class: 'book-note' }, '商品細項還沒分完，先不算誰負擔多少。'),
       ),
       h(
         'nav',
@@ -209,7 +183,6 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
                   'div',
                   { class: 'book-chips' },
                   h('span', { class: 'chip' }, `${e.payer}付`),
-                  h('span', { class: `chip own-${e.owner === '共同' ? 'both' : 'one'}` }, `算${e.owner}`),
                   h('span', { class: 'chip' }, e.cat),
                   e.refund ? h('span', { class: `chip refund-${e.refund.status}` }, `退稅 ${yen(e.refund.jpy)}→${e.refund.to}${e.refund.status === 'done' ? ' ✓' : '（待退）'}`) : null,
                 ),

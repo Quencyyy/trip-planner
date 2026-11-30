@@ -12,8 +12,8 @@ export interface BookEntry {
   date: string; // 2026-11-26
   store: string;
   item: string;
-  jpy: number; // 日圓金額（含稅）
-  twd?: number; // 刷卡帳單上實際扣的台幣；沒有就用匯率換算
+  jpy?: number; // 日圓金額（含稅）；刷卡明細只有台幣時可以不填
+  twd?: number; // 刷卡帳單上實際扣的台幣；沒有就用日圓×匯率換算
   payer: Who; // 誰付的錢
   owner: Owner; // 這筆算誰的（交通各付各，記成付款人自己）
   cat: string; // 購物、餐飲、交通、住宿、門票、其他
@@ -28,7 +28,7 @@ export interface Book {
 }
 
 /** 這筆實際花了多少台幣 */
-export const entryTwd = (e: BookEntry, rate: number): number => e.twd ?? Math.round(e.jpy * rate);
+export const entryTwd = (e: BookEntry, rate: number): number => e.twd ?? Math.round((e.jpy ?? 0) * rate);
 /** 退稅退回多少台幣 */
 export const refundTwd = (e: BookEntry, rate: number): number => (e.refund ? Math.round(e.refund.jpy * rate) : 0);
 
@@ -196,7 +196,7 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
                 'li',
                 { class: 'card book-row' },
                 h('div', { class: 'book-row-head' }, h('span', { class: 'book-date' }, fmtDay(e.date)), h('b', {}, e.store), h('span', { class: 'book-amt' }, nt(entryTwd(e, book.rate)))),
-                h('div', { class: 'book-row-sub' }, e.item, ' · ', yen(e.jpy), e.twd == null ? '（匯率換算）' : ''),
+                h('div', { class: 'book-row-sub' }, [e.item, e.jpy != null ? yen(e.jpy) + (e.twd == null ? '（匯率換算）' : '') : ''].filter(Boolean).join(' · ')),
                 h(
                   'div',
                   { class: 'book-chips' },

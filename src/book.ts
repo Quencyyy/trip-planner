@@ -147,7 +147,6 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
   const wrap = h('div', { class: 'days book' });
   const draw = () => {
     const st = settleBook(book, true);
-    const now = settleBook(book, false);
     const pending = book.entries.filter((e) => e.refund?.status === 'pending');
     const list = book.entries.filter((e) => (filter === '全部' || e.owner === filter) && (!day || e.date === day)).sort((a, b) => a.date.localeCompare(b.date));
     const listSum = list.reduce((s, e) => s + entryTwd(e, book.rate), 0);
@@ -157,11 +156,9 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
       h(
         'section',
         { class: 'card book-settle' },
-        h('div', { class: 'money-label' }, '結算（含還沒退的退稅）'),
-        st.from ? h('div', { class: 'book-who' }, h('b', {}, st.from), ' 要給 ', h('b', {}, st.to!), h('span', { class: 'money-big' }, nt(st.amount))) : h('div', { class: 'book-who' }, '兩人剛好打平'),
-        pending.length
-          ? h('p', { class: 'book-note' }, `還有 ${pending.length} 筆退稅沒退到；只算已退的話：`, now.from ? `${now.from} 給 ${now.to} ${nt(now.amount)}` : '打平')
-          : null,
+        h('div', { class: 'money-label' }, '各自負擔（已扣退稅）'),
+        h('div', { class: 'book-burden' }, PEOPLE.map((p) => h('div', {}, h('span', {}, p), h('b', { class: 'money-big' }, nt(st.share[p]))))),
+        pending.length ? h('p', { class: 'book-note' }, `含 ${pending.length} 筆還沒退到的退稅`) : null,
         h(
           'table',
           { class: 'book-tbl' },

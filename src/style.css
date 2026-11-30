@@ -485,6 +485,10 @@ button.link { border: 0; background: none; color: var(--link); padding: 2px 4px;
 .book-lock input { font-size: 1.1rem; letter-spacing: 0.2em; }
 .book-err { margin: 0; color: var(--danger); font-size: 0.9rem; min-height: 1.2em; }
 .book-settle { display: grid; gap: 6px; }
+.book-burden { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.book-burden > div { display: grid; gap: 2px; }
+.book-burden span { color: var(--muted); font-size: 0.9rem; }
+.book-burden .money-big { font-size: clamp(1.3rem, 6.5vw, 2rem); }
 .book-who { font-size: 1.15rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
 .book-who .money-big { margin-left: auto; }
 .book-note { margin: 0; color: var(--muted); font-size: 0.85rem; }

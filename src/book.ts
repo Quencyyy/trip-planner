@@ -142,12 +142,15 @@ const fmtDay = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 
 function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLElement {
   let filter: Owner | '全部' = '全部';
+  let day = ''; // 空字串＝全部天數
+  const days = [...new Set(book.entries.map((e) => e.date))].sort();
   const wrap = h('div', { class: 'days book' });
   const draw = () => {
     const st = settleBook(book, true);
     const now = settleBook(book, false);
     const pending = book.entries.filter((e) => e.refund?.status === 'pending');
-    const list = book.entries.filter((e) => filter === '全部' || e.owner === filter).sort((a, b) => a.date.localeCompare(b.date));
+    const list = book.entries.filter((e) => (filter === '全部' || e.owner === filter) && (!day || e.date === day)).sort((a, b) => a.date.localeCompare(b.date));
+    const listSum = list.reduce((s, e) => s + entryTwd(e, book.rate), 0);
     const total = book.entries.reduce((s, e) => s + entryTwd(e, book.rate), 0);
     const ownerSum = (o: Owner) => book.entries.filter((e) => e.owner === o).reduce((s, e) => s + entryTwd(e, book.rate), 0);
     wrap.replaceChildren(
@@ -187,6 +190,14 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
           h('button', { type: 'button', class: `day-pick c${i % 5}${o === filter ? ' on' : ''}`, onclick: () => ((filter = o), draw()) }, h('span', { class: 'pick-n' }, o)),
         ),
       ),
+      h(
+        'nav',
+        { class: 'day-strip store-strip', 'aria-label': '篩選日期' },
+        ['', ...days].map((d, i) =>
+          h('button', { type: 'button', class: `day-pick c${i % 5}${d === day ? ' on' : ''}`, onclick: () => ((day = d), draw()) }, h('span', { class: 'pick-n' }, d ? fmtDay(d) : '全部天')),
+        ),
+      ),
+      h('p', { class: 'book-note' }, `${list.length} 筆，合計 ${nt(listSum)}`),
       list.length
         ? h(
             'ol',

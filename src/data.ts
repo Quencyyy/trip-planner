@@ -2,6 +2,7 @@
 
 import { isValidId, normalizeTrip, type Guide, type GuideGroup, type ShopStore, type Trip, type TripIndex } from './model';
 import type { Leg, Network, RailData } from './rail';
+import type { Sealed } from './book';
 
 async function getJson(path: string): Promise<unknown> {
   const res = await fetch(path, { cache: 'no-cache' });
@@ -40,6 +41,13 @@ export async function fetchRail(tripId: string): Promise<RailData> {
   if (!j?.network || !isValidId(j.network) || !j.legs) throw new Error('路線圖資料格式不正確');
   const network = (await getJson(`./data/rail/${j.network}.json`)) as Network;
   return { network, legs: j.legs };
+}
+
+/** 帳本加密檔：data/ledger/<行程>.enc.json；沒有就不顯示分頁 */
+export async function fetchBook(tripId: string): Promise<Sealed> {
+  const j = (await getJson(`./data/ledger/${encodeURIComponent(tripId)}.enc.json`)) as Sealed;
+  if (j?.v !== 1 || !j.data) throw new Error('帳本格式不正確');
+  return j;
 }
 
 export async function fetchGuide(name: string): Promise<Guide> {

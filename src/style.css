@@ -479,6 +479,34 @@ button.link { border: 0; background: none; color: var(--link); padding: 2px 4px;
 .day-pick.is-today .pick-n { color: var(--accent); }
 .day-pick.is-today.on .pick-n { color: var(--text); }
 
+/* 帳本（旅後總帳） */
+.book-lock { display: grid; gap: 10px; max-width: 360px; }
+.book-lock label { font-weight: 700; }
+.book-lock input { font-size: 1.1rem; letter-spacing: 0.2em; }
+.book-err { margin: 0; color: var(--danger); font-size: 0.9rem; min-height: 1.2em; }
+.book-settle { display: grid; gap: 6px; }
+.book-who { font-size: 1.15rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.book-who .money-big { margin-left: auto; }
+.book-note { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.book-tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+.book-tbl th, .book-tbl td { padding: 4px 6px; text-align: right; border-top: 2px dotted var(--soft-line); }
+.book-tbl th:first-child, .book-tbl td:first-child { text-align: left; color: var(--muted); }
+.book-tbl thead th { border-top: 0; }
+.book-sum { display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+.book-sum-row { display: flex; justify-content: space-between; }
+.book-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.book-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.book-row { display: grid; gap: 4px; padding: 10px 12px; }
+.book-row-head { display: flex; gap: 8px; align-items: baseline; }
+.book-row-head b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.book-date { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.book-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.book-row-sub { font-size: 0.88rem; color: var(--muted); overflow-wrap: anywhere; }
+.book-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.own-both { background: var(--accent-soft); }
+.chip.refund-pending { background: #fff1c2; color: #7a5c0c; }
+.chip.refund-done { background: #4fa875; color: #fff; }
+
 /* 電車路線圖 */
 .rail { gap: 12px; }
 .rail-map { margin: 0; padding: 8px; overflow: hidden; }

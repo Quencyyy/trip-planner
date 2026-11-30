@@ -1,6 +1,7 @@
 // 查看頁：旅程列表、旅程內容、今天、預約
 
-import { fetchGuide, fetchIndex, fetchRail, fetchTrip } from './data';
+import { fetchBook, fetchGuide, fetchIndex, fetchRail, fetchTrip } from './data';
+import { bookView, type Sealed } from './book';
 import { animateRail, railView, type RailData } from './rail';
 import { h, mount, toast } from './dom';
 import { GitHubError, NetworkError, isReady, loadSettings } from './github';
@@ -457,7 +458,7 @@ function savePay(p: Pay): void {
   }
 }
 
-export type TripTab = 'day' | 'rail' | 'book' | 'money' | 'notes' | 'shop' | 'study' | 'links';
+export type TripTab = 'day' | 'rail' | 'book' | 'money' | 'acct' | 'notes' | 'shop' | 'study' | 'links';
 type Stage = 'before' | 'during' | 'after';
 const STAGES: [Stage, string][] = [['before', '出發前'], ['during', '旅途中'], ['after', '回國']];
 
@@ -513,6 +514,13 @@ export async function renderTrip(root: HTMLElement, id: string, tab: TripTab, su
   if (tab === 'notes' && !guide) tab = 'day';
   if (tab === 'shop' && !guide?.shop.length) tab = 'day';
   if (tab === 'study' && !trip.study) tab = 'day';
+  let sealed: Sealed | null = null;
+  try {
+    sealed = await fetchBook(trip.id);
+  } catch {
+    sealed = null; // 沒有帳本就不顯示分頁
+  }
+  if (tab === 'acct' && !sealed) tab = 'day';
   let rail: RailData | null = null;
   try {
     rail = await fetchRail(trip.id);
@@ -719,6 +727,7 @@ export async function renderTrip(root: HTMLElement, id: string, tab: TripTab, su
         guideView(trip.id, store.groups, `整理自網路討論（${guide.updated}），價格和庫存以店家為準。同一樣東西在不同門市打勾會一起勾。打勾只存在這台。`, true),
       );
     else if (tab === 'study' && trip.study) body = studyView(trip.study);
+    else if (tab === 'acct' && sealed) body = bookView(sealed, trip.id);
     else if (tab === 'rail' && rail) body = railView(rail, trip.id, leg, pickLeg, seg);
     else if (tab === 'links') body = linksView(linkGroups);
     else {
@@ -766,6 +775,7 @@ export async function renderTrip(root: HTMLElement, id: string, tab: TripTab, su
         rail ? h('a', { href: `#/t/${id}/rail/${leg}`, class: tab === 'rail' ? 'on' : '' }, '電車') : null,
         h('a', { href: `#/t/${id}/book`, class: tab === 'book' ? 'on' : '' }, '預約', todoCount ? h('span', { class: 'dot' }, String(todoCount)) : null),
         h('a', { href: `#/t/${id}/money`, class: tab === 'money' ? 'on' : '' }, '記帳'),
+        sealed ? h('a', { href: `#/t/${id}/acct`, class: tab === 'acct' ? 'on' : '' }, '帳本') : null,
         guide ? h('a', { href: `#/t/${id}/notes/${stage}`, class: tab === 'notes' ? 'on' : '' }, '注意事項') : null,
         guide?.shop.length ? h('a', { href: `#/t/${id}/shop/${store?.id ?? ''}`, class: tab === 'shop' ? 'on' : '' }, '推薦買') : null,
         trip.study ? h('a', { href: `#/t/${id}/study`, class: tab === 'study' ? 'on' : '' }, '行前功課') : null,

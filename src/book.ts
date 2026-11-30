@@ -19,6 +19,8 @@ export interface BookEntry {
   cat: string; // 購物、餐飲、交通、住宿、門票、其他
   refund?: { jpy: number; to: Who; status: 'pending' | 'done' }; // 退稅：退多少、退給誰
   note?: string;
+  lines?: { name: string; jpy: number }[]; // 收據品項（拆帳用）
+  linesNote?: string;
 }
 export interface Book {
   title: string;
@@ -187,6 +189,9 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
                   e.refund ? h('span', { class: `chip refund-${e.refund.status}` }, `退稅 ${yen(e.refund.jpy)}→${e.refund.to}${e.refund.status === 'done' ? ' ✓' : '（待退）'}`) : null,
                 ),
                 e.note ? h('p', { class: 'book-note' }, e.note) : null,
+                e.lines?.length
+                  ? h('details', { class: 'book-lines' }, h('summary', {}, `收據品項 ${e.lines.length} 項`), h('ul', {}, e.lines.map((l) => h('li', {}, h('span', {}, l.name), h('span', {}, yen(l.jpy))))), e.linesNote ? h('p', { class: 'book-note' }, e.linesNote) : null)
+                  : null,
               ),
             ),
           )

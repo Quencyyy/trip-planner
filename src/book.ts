@@ -145,10 +145,11 @@ const fmtDay = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLElement {
   // 商品歸屬還沒確定前，只列收據和誰付的錢；誰負擔多少、誰給誰之後再算（settleBook）
   let day = ''; // 空字串＝全部天數
+  let payer: Who | '' = ''; // 空字串＝兩人都看
   const days = [...new Set(book.entries.map((e) => e.date))].sort();
   const wrap = h('div', { class: 'days book' });
   const draw = () => {
-    const list = book.entries.filter((e) => !day || e.date === day).sort((a, b) => a.date.localeCompare(b.date));
+    const list = book.entries.filter((e) => (!day || e.date === day) && (!payer || e.payer === payer)).sort((a, b) => a.date.localeCompare(b.date));
     const listSum = list.reduce((s, e) => s + entryTwd(e, book.rate), 0);
     const total = book.entries.reduce((s, e) => s + entryTwd(e, book.rate), 0);
     const paidBy = (p: Who) => book.entries.filter((e) => e.payer === p).reduce((s, e) => s + entryTwd(e, book.rate), 0);
@@ -162,6 +163,13 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
         refundJpy ? h('div', { class: 'book-sum-row' }, h('span', {}, '退稅領回（現金）'), h('b', {}, yen(refundJpy))) : null,
         h('div', { class: 'book-cats' }, byCategory(book).map(([c, n]) => h('span', { class: 'chip' }, `${c} ${nt(n)}`))),
         h('p', { class: 'book-note' }, '商品細項還沒分完，先不算誰負擔多少。'),
+      ),
+      h(
+        'nav',
+        { class: 'day-strip store-strip', 'aria-label': '篩選付款人' },
+        (['', ...PEOPLE] as const).map((p, i) =>
+          h('button', { type: 'button', class: `day-pick c${i % 5}${p === payer ? ' on' : ''}`, onclick: () => ((payer = p), draw()) }, h('span', { class: 'pick-n' }, p ? `${p}付` : '全部')),
+        ),
       ),
       h(
         'nav',

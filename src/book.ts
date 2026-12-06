@@ -2,6 +2,7 @@
 // 密碼只能擋一般人，懂技術的人可以把加密檔下載回去慢慢猜，所以不要放個資。
 
 import { h } from './dom';
+import { photoSearchUrl } from './model';
 
 export type Who = '林' | '李';
 export type Owner = '共同' | Who;
@@ -19,7 +20,7 @@ export interface BookEntry {
   cat: string; // 購物、餐飲、交通、住宿、門票、其他
   refund?: { jpy: number; to: Who; status: 'pending' | 'done' }; // 退稅：退多少、退給誰
   note?: string;
-  lines?: { name: string; jpy: number }[]; // 收據品項（拆帳用）
+  lines?: { name: string; jpy: number; q?: string }[]; // 收據品項（拆帳用）；q＝收據上的日文名，拿來搜商品照片
   linesNote?: string;
 }
 export interface Book {
@@ -198,7 +199,7 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
                 ),
                 e.note ? h('p', { class: 'book-note' }, e.note) : null,
                 e.lines?.length
-                  ? h('details', { class: 'book-lines' }, h('summary', {}, `收據品項 ${e.lines.length} 項`), h('ul', {}, e.lines.map((l) => h('li', {}, h('span', {}, l.name), h('span', {}, yen(l.jpy))))), e.linesNote ? h('p', { class: 'book-note' }, e.linesNote) : null)
+                  ? h('details', { class: 'book-lines' }, h('summary', {}, `收據品項 ${e.lines.length} 項`), h('ul', {}, e.lines.map((l) => h('li', {}, l.q ? h('a', { href: photoSearchUrl(l.q), target: '_blank', rel: 'noopener', title: `看「${l.q}」的照片` }, l.name, ' 🔍') : h('span', {}, l.name), h('span', {}, yen(l.jpy))))), e.linesNote ? h('p', { class: 'book-note' }, e.linesNote) : null)
                   : null,
               ),
             ),

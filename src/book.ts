@@ -1,7 +1,7 @@
 // 帳本：旅行結束後整理的總帳。資料加密後放在網站上，輸入密碼才在這台解開來看。
 // 密碼只能擋一般人，懂技術的人可以把加密檔下載回去慢慢猜，所以不要放個資。
 
-import { h } from './dom';
+import { h, mount } from './dom';
 import { photoSearchUrl } from './model';
 
 export type Who = '林' | '李';
@@ -175,7 +175,31 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
     const total = book.entries.reduce((s, e) => s + entryTwd(e, book.rate), 0);
     const paidBy = (p: Who) => book.entries.filter((e) => e.payer === p).reduce((s, e) => s + entryTwd(e, book.rate), 0);
     const refundJpy = book.entries.reduce((s, e) => s + (e.refund?.jpy ?? 0), 0);
-    wrap.replaceChildren(
+    const undecided = book.entries.filter((e) => !e.ownerSet).length;
+    const st = settleBook(book, true);
+    mount(
+      wrap,
+      undecided
+        ? null
+        : h(
+            'section',
+            { class: 'card book-settle' },
+            h('div', { class: 'money-label' }, '結算'),
+            st.from ? h('div', { class: 'book-who' }, h('b', {}, st.from), ' 要給 ', h('b', {}, st.to!), h('span', { class: 'money-big' }, nt(st.amount))) : h('div', { class: 'book-who' }, '兩人剛好打平'),
+            h(
+              'table',
+              { class: 'book-tbl' },
+              h('thead', {}, h('tr', {}, h('th', {}, ''), ...PEOPLE.map((p) => h('th', {}, p)))),
+              h(
+                'tbody',
+                {},
+                h('tr', {}, h('td', {}, '各自負擔'), ...PEOPLE.map((p) => h('td', {}, h('b', {}, nt(st.share[p]))))),
+                h('tr', {}, h('td', {}, '實際付出'), ...PEOPLE.map((p) => h('td', {}, nt(st.paid[p])))),
+                h('tr', {}, h('td', {}, '收到退稅'), ...PEOPLE.map((p) => h('td', {}, nt(st.got[p])))),
+              ),
+            ),
+            h('p', { class: 'book-note' }, '各自負擔＝自己的東西＋共同的一半，已扣退稅。付出減退稅、再減負擔，多付的那個人收錢。'),
+          ),
       h(
         'section',
         { class: 'card book-sum' },
@@ -183,7 +207,7 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
         ...PEOPLE.map((p) => h('div', { class: 'book-sum-row' }, h('span', {}, `${p}付的`), h('b', {}, nt(paidBy(p))))),
         refundJpy ? h('div', { class: 'book-sum-row' }, h('span', {}, '退稅領回（現金）'), h('b', {}, yen(refundJpy))) : null,
         h('div', { class: 'book-cats' }, byCategory(book).map(([c, n]) => h('span', { class: 'chip' }, `${c} ${nt(n)}`))),
-        h('p', { class: 'book-note' }, '商品細項還沒分完，先不算誰負擔多少。'),
+        undecided ? h('p', { class: 'book-note' }, `還有 ${undecided} 筆沒分歸屬，分完才算結算。`) : null,
       ),
       h(
         'nav',

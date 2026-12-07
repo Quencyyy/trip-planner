@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byCategory, entryTwd, openBook, sealBook, settleBook, type Book, type BookEntry } from './book';
+import { byCategory, ownerParts, entryTwd, openBook, sealBook, settleBook, type Book, type BookEntry } from './book';
 
 const e = (over: Partial<BookEntry>): BookEntry => ({ id: 'x', date: '2026-11-26', store: '', item: '', jpy: 0, payer: '林', owner: '共同', cat: '購物', ...over });
 const book = (entries: BookEntry[]): Book => ({ title: 't', rate: 0.2, updated: '2026-11-30', entries });
@@ -54,3 +54,19 @@ describe('sealBook / openBook', () => {
     await expect(openBook(sealed, '7654321')).rejects.toThrow('密碼不對');
   });
 });
+
+describe('品項歸屬', () => {
+  it('照品項金額比例分，退稅也一樣', () => {
+    const x = e({ jpy: 10000, payer: '林', lines: [{ name: 'a', jpy: 3000, owner: '林' }, { name: 'b', jpy: 7000, owner: '李' }], refund: { jpy: 1000, to: '林', status: 'done' } });
+    expect(ownerParts(x)).toEqual([['林', 0.3], ['李', 0.7]]);
+    const s = settleBook(book([x]));
+    // 花 2000、退 200：林負擔 540、李負擔 1260
+    expect(Math.round(s.share.林)).toBe(540);
+    expect(Math.round(s.share.李)).toBe(1260);
+  });
+  it('沒標歸屬的品項跟整筆的 owner', () => {
+    const x = e({ owner: '共同', lines: [{ name: 'a', jpy: 1000, owner: '林' }, { name: 'b', jpy: 1000 }] });
+    expect(ownerParts(x)).toEqual([['林', 0.5], ['共同', 0.5]]);
+  });
+});
+

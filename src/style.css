@@ -510,6 +510,12 @@ button.link { border: 0; background: none; color: var(--link); padding: 2px 4px;
 .book-lines summary { cursor: pointer; font-size: 0.88rem; color: var(--link); }
 .book-lines ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: 0.86rem; }
 .book-lines li { display: flex; justify-content: space-between; gap: 8px; border-top: 1px dotted var(--soft-line); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.chip.own { font-size: 0.72rem; padding: 0 6px; flex: none; }
+.chip.own-lin { background: #cfe3ff; color: #2c4f80; }
+.chip.own-li { background: #ffd6e5; color: #8a2c52; }
+.book-lines li { align-items: baseline; }
+.book-lines li > a, .book-lines li > span:not(.chip) { flex: 1; min-width: 0; }
+.book-lines li > span:last-child { flex: none; }
 .chip.own-both { background: var(--accent-soft); }
 .chip.refund-pending { background: #fff1c2; color: #7a5c0c; }
 .chip.refund-done { background: #4fa875; color: #fff; }

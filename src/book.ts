@@ -20,8 +20,9 @@ export interface BookEntry {
   cat: string; // 購物、餐飲、交通、住宿、門票、其他
   refund?: { jpy: number; to: Who; status: 'pending' | 'done' }; // 退稅：退多少、退給誰
   note?: string;
-  lines?: { name: string; jpy: number; q?: string }[]; // 收據品項（拆帳用）；q＝收據上的日文名，拿來搜商品照片
+  lines?: { name: string; jpy: number; q?: string; owner?: Owner }[]; // 收據品項（拆帳用）；q＝收據上的日文名，拿來搜商品照片
   linesNote?: string;
+  ownerSet?: boolean; // 歸屬已經確認過（還沒確認的不顯示分配）
 }
 export interface Book {
   title: string;
@@ -34,6 +35,16 @@ export interface Book {
 export const entryTwd = (e: BookEntry, rate: number): number => e.twd ?? Math.round((e.jpy ?? 0) * rate);
 /** 退稅退回多少台幣 */
 export const refundTwd = (e: BookEntry, rate: number): number => (e.refund ? Math.round(e.refund.jpy * rate) : 0);
+
+/** 這筆怎麼分：有品項標了歸屬就照品項金額比例分（稅、折扣跟著比例走），否則整筆算 e.owner */
+export function ownerParts(e: BookEntry): [Owner, number][] {
+  const ls = (e.lines ?? []).filter((l) => l.jpy > 0);
+  if (!ls.some((l) => l.owner)) return [[e.owner, 1]];
+  const sum = ls.reduce((s, l) => s + l.jpy, 0);
+  const m = new Map<Owner, number>();
+  for (const l of ls) m.set(l.owner ?? e.owner, (m.get(l.owner ?? e.owner) ?? 0) + l.jpy / sum);
+  return [...m];
+}
 
 export interface BookSettlement {
   paid: Record<Who, number>; // 實際付出
@@ -61,11 +72,11 @@ export function settleBook(book: Book, withPending = true): BookSettlement {
   for (const e of book.entries) {
     const amt = entryTwd(e, book.rate);
     paid[e.payer] += amt;
-    charge(e.owner, amt);
+    for (const [o, w] of ownerParts(e)) charge(o, amt * w);
     if (e.refund && (withPending || e.refund.status === 'done')) {
       const r = refundTwd(e, book.rate);
       got[e.refund.to] += r;
-      charge(e.owner, -r);
+      for (const [o, w] of ownerParts(e)) charge(o, -r * w);
     }
   }
   const balance = z();
@@ -143,6 +154,15 @@ const nt = (n: number) => `NT$${Math.round(n).toLocaleString('en-US')}`;
 const yen = (n: number) => `¥${n.toLocaleString('en-US')}`;
 const fmtDay = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 
+/** 已分好歸屬的筆數顯示「林 NT$x／李 NT$y」；還沒分的不顯示 */
+function splitChip(e: BookEntry, rate: number): HTMLElement | null {
+  const parts = ownerParts(e);
+  const decided = e.lines?.some((l) => l.owner) || e.ownerSet;
+  if (!decided) return null;
+  const amt = entryTwd(e, rate);
+  return h('span', { class: 'chip own-both' }, parts.map(([o, w]) => `${o} ${nt(amt * w)}`).join('／'));
+}
+
 function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLElement {
   // 商品歸屬還沒確定前，只列收據和誰付的錢；誰負擔多少、誰給誰之後再算（settleBook）
   let day = ''; // 空字串＝全部天數
@@ -194,12 +214,13 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
                   'div',
                   { class: 'book-chips' },
                   h('span', { class: 'chip' }, `${e.payer}付`),
+                  splitChip(e, book.rate),
                   h('span', { class: 'chip' }, e.cat),
                   e.refund ? h('span', { class: `chip refund-${e.refund.status}` }, `退稅 ${yen(e.refund.jpy)}→${e.refund.to}${e.refund.status === 'done' ? ' ✓' : '（待退）'}`) : null,
                 ),
                 e.note ? h('p', { class: 'book-note' }, e.note) : null,
                 e.lines?.length
-                  ? h('details', { class: 'book-lines' }, h('summary', {}, `收據品項 ${e.lines.length} 項`), h('ul', {}, e.lines.map((l) => h('li', {}, l.q ? h('a', { href: photoSearchUrl(l.q), target: '_blank', rel: 'noopener', title: `看「${l.q}」的照片` }, l.name, ' 🔍') : h('span', {}, l.name), h('span', {}, yen(l.jpy))))), e.linesNote ? h('p', { class: 'book-note' }, e.linesNote) : null)
+                  ? h('details', { class: 'book-lines' }, h('summary', {}, `收據品項 ${e.lines.length} 項`), h('ul', {}, e.lines.map((l) => h('li', {}, l.owner ? h('span', { class: `chip own own-${l.owner === '共同' ? 'both' : l.owner === '林' ? 'lin' : 'li'}` }, l.owner) : null, l.q ? h('a', { href: photoSearchUrl(l.q), target: '_blank', rel: 'noopener', title: `看「${l.q}」的照片` }, l.name, ' 🔍') : h('span', {}, l.name), h('span', {}, yen(l.jpy))))), e.linesNote ? h('p', { class: 'book-note' }, e.linesNote) : null)
                   : null,
               ),
             ),

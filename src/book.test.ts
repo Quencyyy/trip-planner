@@ -63,6 +63,9 @@ describe('品項歸屬', () => {
     // 花 2000、退 200：林負擔 540、李負擔 1260
     expect(Math.round(s.share.林)).toBe(540);
     expect(Math.round(s.share.李)).toBe(1260);
+    expect(Math.round(s.refundOf.林)).toBe(60);
+    expect(Math.round(s.refundOf.李)).toBe(140);
+    expect(s.got.林).toBe(200);
   });
   it('沒標歸屬的品項跟整筆的 owner', () => {
     const x = e({ owner: '共同', lines: [{ name: 'a', jpy: 1000, owner: '林' }, { name: 'b', jpy: 1000 }] });

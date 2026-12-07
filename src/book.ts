@@ -48,7 +48,8 @@ export function ownerParts(e: BookEntry): [Owner, number][] {
 
 export interface BookSettlement {
   paid: Record<Who, number>; // 實際付出
-  got: Record<Who, number>; // 收到的退稅
+  got: Record<Who, number>; // 收到的退稅（錢在誰身上）
+  refundOf: Record<Who, number>; // 退稅應該算誰的（照那筆東西的歸屬分）
   share: Record<Who, number>; // 應該負擔
   balance: Record<Who, number>; // 正數＝多付了，對方要還
   from: Who | null; // 誰要給錢
@@ -65,6 +66,7 @@ export function settleBook(book: Book, withPending = true): BookSettlement {
   const paid = z();
   const got = z();
   const share = z();
+  const refundOf = z();
   const charge = (owner: Owner, amt: number) => {
     if (owner === '共同') for (const p of PEOPLE) share[p] += amt / 2;
     else share[owner] += amt;
@@ -76,7 +78,11 @@ export function settleBook(book: Book, withPending = true): BookSettlement {
     if (e.refund && (withPending || e.refund.status === 'done')) {
       const r = refundTwd(e, book.rate);
       got[e.refund.to] += r;
-      for (const [o, w] of ownerParts(e)) charge(o, -r * w);
+      for (const [o, w] of ownerParts(e)) {
+        charge(o, -r * w);
+        if (o === '共同') for (const p of PEOPLE) refundOf[p] += (r * w) / 2;
+        else refundOf[o] += r * w;
+      }
     }
   }
   const balance = z();
@@ -84,7 +90,7 @@ export function settleBook(book: Book, withPending = true): BookSettlement {
   const amount = Math.round(Math.abs(balance.林));
   const from = amount === 0 ? null : balance.林 > 0 ? '李' : '林';
   const to = from === null ? null : from === '李' ? '林' : '李';
-  return { paid, got, share, balance, from, to, amount };
+  return { paid, got, refundOf, share, balance, from, to, amount };
 }
 
 /** 各類別花費（台幣，未扣退稅） */
@@ -195,10 +201,11 @@ function unlockedView(book: Book, tripId: string, rerender: () => void): HTMLEle
                 {},
                 h('tr', {}, h('td', {}, '各自負擔'), ...PEOPLE.map((p) => h('td', {}, h('b', {}, nt(st.share[p]))))),
                 h('tr', {}, h('td', {}, '實際付出'), ...PEOPLE.map((p) => h('td', {}, nt(st.paid[p])))),
-                h('tr', {}, h('td', {}, '收到退稅'), ...PEOPLE.map((p) => h('td', {}, nt(st.got[p])))),
+                h('tr', {}, h('td', {}, '退稅現金在誰身上'), ...PEOPLE.map((p) => h('td', {}, nt(st.got[p])))),
+                h('tr', {}, h('td', {}, '退稅應該算誰的'), ...PEOPLE.map((p) => h('td', {}, nt(st.refundOf[p])))),
               ),
             ),
-            h('p', { class: 'book-note' }, '各自負擔＝自己的東西＋共同的一半，已扣退稅。付出減退稅、再減負擔，多付的那個人收錢。'),
+            h('p', { class: 'book-note' }, '各自負擔＝自己的東西＋共同的一半，已扣「應該算自己的」退稅。退稅現金在林身上、但大多是李的東西退的，差額已經算進結算。'),
           ),
       h(
         'section',
